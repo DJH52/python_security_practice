@@ -13,12 +13,12 @@ class Register():
         pass
 
     def check_username_exists(self, filename="database.json"):
-        if self.username not in filename:
-            self.valid_username = True
-            return 
-        else:
-            raise Exception("an error occurred")
-        
+        file_data = read_json(filename)
+        users = file_data.get("user", {})
+        for user in users: 
+            if user.get("username", {}) == self.username:
+                return False
+        return True
 
     def hash_salt_password(self):
         password_bytes = self.password.encode('utf-8')
@@ -26,24 +26,29 @@ class Register():
         self.password = self.password.decode()
 
     def create_user(self, filename="database.json"):
-        user = {
-                "username": self.username,
-                "password": self.password,
-            }
-        with open(filename, 'r+') as file:
-            # Load existing data into a dictionary
-            file_data = json.load(file)
-            
-            # Append new data to the list
-            file_data["user"].append(user)
-            
-            # Move the cursor to the beginning of the file
-            file.seek(0)
-            
-            # Write the updated data back to the file
-            json.dump(file_data, file, indent=4)
-        pass
+        if (self.check_username_exists()):
+            self.hash_salt_password()
 
+            user = {
+                    "username": self.username,
+                    "password": self.password,
+                }
+            with open(filename, 'r+') as file:
+                # Load existing data into a dictionary
+                file_data = json.load(file)
+                
+                # Append new data to the list
+                file_data["user"].append(user)
+                
+                # Move the cursor to the beginning of the file
+                file.seek(0)
+                
+                # Write the updated data back to the file
+                json.dump(file_data, file, indent=4)
+            pass
+        else: 
+            print("Error: Username Unavailable")
+            return False
 
     # encrypt password
     # check whether username exists
@@ -99,8 +104,7 @@ def write_json(new_data, filename='database.json'):
 def read_json(filename='database.json'):
     with open(filename, 'r') as file:
         file_data = json.load(file)
-        json.dumps(file_data, indent=4)
-    pass
+    return file_data
 
 # New data to append
 user = {
@@ -114,8 +118,6 @@ def main():
     username = input(f"Username:")
     password = input(f"Password:")
     new_user = Register(username, password)
-    new_user.check_username_exists()
-    new_user.hash_salt_password()
     new_user.create_user()
     
     pass
